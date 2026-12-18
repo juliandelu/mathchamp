@@ -3490,11 +3490,27 @@ inline Vec<float> igamma_bounds_f(Vf res, Vf a, Vf x, Vf hi, Vf lo) {
 #endif
 }
 
+// The cores iterate until every lane has converged, up to kMaxIt times, and a
+// lane with a negative argument may never converge: igamma(-1e6, -1e6) runs
+// all 600 iterations, 25 times the cost of an ordinary vector, for a result
+// igamma_bounds_f then replaces with NaN. A core's result is kept only where
+// both arguments are positive and finite, so every other lane is handed to
+// the cores as NaN, which no region claims and no loop waits for.
+// minimum() and maximum() propagate NaN, so a NaN argument fails both tests.
+inline VecBool<float> igamma_core_wanted(Vf a, Vf x) {
+  const Vf inf(std::numeric_limits<float>::infinity());
+  return (minimum(a, x) > Vf(0.0f)) & (maximum(a, x) < inf);
+}
+
 inline Vec<float> Vec<float>::igamma(const Vec<float>& x) const {
   constexpr int kR = 2;
 
-  const VecN<double, kR> ad = convert<double, kR, float, 1>(*this);
-  const VecN<double, kR> xd = convert<double, kR, float, 1>(x);
+  const VecBool<float> wanted = igamma_core_wanted(*this, x);
+  const Vf nan(std::numeric_limits<float>::quiet_NaN());
+  const VecN<double, kR> ad =
+      convert<double, kR, float, 1>(Vf::blendv(nan, *this, wanted));
+  const VecN<double, kR> xd =
+      convert<double, kR, float, 1>(Vf::blendv(nan, x, wanted));
   VecN<double, kR> rd;
   rd[0] = igamma_core_d(ad[0], xd[0]);
   rd[1] = igamma_core_d(ad[1], xd[1]);
@@ -3689,8 +3705,12 @@ inline Vec<double> igammac_core_d(Vec<double> a, Vec<double> x) {
 inline Vec<float> Vec<float>::igammac(const Vec<float>& x) const {
   constexpr int kR = 2;
 
-  const VecN<double, kR> ad = convert<double, kR, float, 1>(*this);
-  const VecN<double, kR> xd = convert<double, kR, float, 1>(x);
+  const VecBool<float> wanted = igamma_core_wanted(*this, x);
+  const Vf nan(std::numeric_limits<float>::quiet_NaN());
+  const VecN<double, kR> ad =
+      convert<double, kR, float, 1>(Vf::blendv(nan, *this, wanted));
+  const VecN<double, kR> xd =
+      convert<double, kR, float, 1>(Vf::blendv(nan, x, wanted));
   VecN<double, kR> rd;
   rd[0] = igammac_core_d(ad[0], xd[0]);
   rd[1] = igammac_core_d(ad[1], xd[1]);
