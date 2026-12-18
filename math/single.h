@@ -317,7 +317,13 @@ Vec<float> expimpl(Vec<float> xin) {
 
   const Vf r_hi = fnmadd(n, Vf(0x1.62E400p-1f), x);
   const Vf r = fnmadd(n, Vf(0x1.7F7D1Cp-20f), r_hi);
-  const Vf r2 = r * r;
+  // Not r * r: for |r| below 2^-63 that product is subnormal, and producing
+  // one costs an x86 microcode assist on every vector (exp(1e-20f) measured
+  // 35x slower on Emerald Rapids, 3.5x on Zen 5). The addend keeps r2 normal
+  // and is too small for the result to see: y only ever reaches it through
+  // 1 + y. It does break exact ties in r * r, so about 1 result in 4 million
+  // moves by one ulp; the maximum error over all inputs is unchanged.
+  const Vf r2 = fmadd(r, r, Vf(0x1p-100f));
 
   // y = exp(r) - 1 = r + r^2 * S(r), S minimax of degree 4. Pinning the
   // linear coefficient to exactly 1 removes a multiply, which pays for the
@@ -733,7 +739,9 @@ inline Vec<float> Vec<float>::exp2() const {
   // precision than x did. There is no hi/lo reduction constant to split here,
   // which is what makes exp2 cheaper than exp.
   const Vf r = x - n;
-  const Vf r2 = r * r;
+  // fmadd with a tiny addend rather than r * r, for the reason given in
+  // expimpl: no subnormal intermediate for tiny inputs.
+  const Vf r2 = fmadd(r, r, Vf(0x1p-100f));
 
   // y = 2^r - 1 over r in [-1/2, 1/2], degree 5 with no constant term.
   // NOT a minimax fit: tuned against the max ULP of this exact evaluation
