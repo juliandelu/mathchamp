@@ -17,6 +17,23 @@
 //
 // The CPU_CAPABILITY_* macro set here is what single.h branches on.
 
+// The kernels route NaN and infinity through blends and through scalar
+// compares, and the coefficients are tuned to one evaluation order. Under
+// -ffast-math the compiler may assume neither value exists and may reorder:
+// with -ffinite-math-only log(3.0f) comes back as -inf. Each flag rejected
+// here was measured to change results. Clang defines no macro for
+// -fno-signed-zeros, -fassociative-math or -funsafe-math-optimizations given
+// on their own, so there this catches only -ffast-math, -Ofast and
+// -ffinite-math-only. GCC defines one for each of them that takes effect, so
+// there all are caught.
+#if defined(__FAST_MATH__) || \
+    (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__) || \
+    defined(__ASSOCIATIVE_MATH__) || defined(__NO_SIGNED_ZEROS__)
+#error "mathlib needs IEEE semantics: build without -ffast-math, -Ofast, \
+-ffinite-math-only, -funsafe-math-optimizations, -fassociative-math, \
+-fno-signed-zeros"
+#endif
+
 #if defined(__x86_64__) || defined(_M_X64)
 #if defined(MATHLIB_AVX512)
 #if !defined(__AVX512F__) || !defined(__AVX512BW__) || \
