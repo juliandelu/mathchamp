@@ -1587,6 +1587,19 @@ inline Vec<float> Vec<float>::atan2(const Vec<float>& b) const {
   return ret ^ sign_xy;
 }
 
+// asinh, acosh, atanh, sinh and tanh return early when every lane is small.
+// GCC does better with that return marked [[likely]]: it keeps the test and
+// the small path tight in the caller's loop. Clang does worse: it takes the
+// hint to mean that everything after the return is cold, and stops inlining
+// and laying out the general path for speed. That is the path every vector
+// with one lane outside the small range takes, which for inputs spread over a
+// few units is nearly all of them. So only GCC gets the hint.
+#if defined(__clang__)
+#define AT_VEC_LIKELY_SMALL
+#else
+#define AT_VEC_LIKELY_SMALL [[likely]]
+#endif
+
 inline Vec<float> asinh_small(Vec<float> x) {
   const Vf w = x * x;
   const Vf w2 = w * w;
@@ -1614,7 +1627,7 @@ inline Vec<float> Vec<float>::asinh() const {
   const Vf one(1.0f);
   const Vf ax = x.abs();
 
-  if (allLe(ax, 1.0f)) [[likely]] {
+  if (allLe(ax, 1.0f)) AT_VEC_LIKELY_SMALL {
     return asinh_small(x);
   }
 
@@ -1716,7 +1729,7 @@ inline Vec<float> Vec<float>::acosh() const {
 
   // acosh is defined on [1, inf). Phrased as x >= 1 rather than x < 1 so NaN
   // falls through to NaN as well.
-  if (allLe(x, 2.0f)) [[likely]] {
+  if (allLe(x, 2.0f)) AT_VEC_LIKELY_SMALL {
     return acosh_lower(x).or_nan_if(x < one);
   }
 
@@ -1745,7 +1758,7 @@ inline Vec<float> Vec<float>::atanh() const {
   const Vf ax = x.abs();
 
   // Most inputs land here, and this path never touches log1p or a divide.
-  if (allLe(ax, 0.5f)) [[likely]] {
+  if (allLe(ax, 0.5f)) AT_VEC_LIKELY_SMALL {
     return atanh_small(x);
   }
 
@@ -1787,7 +1800,7 @@ inline Vec<float> Vec<float>::sinh() const {
   const Vf one(1.0f);
   const Vf ax = x.abs();
 
-  if (allLe(ax, 1.0f)) [[likely]] {
+  if (allLe(ax, 1.0f)) AT_VEC_LIKELY_SMALL {
     return sinh_small(x);
   }
 
@@ -1903,7 +1916,7 @@ inline Vec<float> Vec<float>::tanh() const {
   //  2. P's leading coefficient is negative, so fma(x*w, P, x) with x = -0
   //     computes (-0)*(-1/3) = +0 and then +0 + -0 = +0. The sign dies in the
   //     polynomial. (The AOR kernel has exactly this bug: tanh(-0) = +0.)
-  if (allLe(ax, 0.5f)) [[likely]] {
+  if (allLe(ax, 0.5f)) AT_VEC_LIKELY_SMALL {
     return tanh_small(ax) ^ sign;
   }
 
@@ -1924,6 +1937,8 @@ inline Vec<float> Vec<float>::tanh() const {
   }
   return Vf::blendv(hi, tanh_small(ax) ^ sign, ax < Vf(0.5f));
 }
+
+#undef AT_VEC_LIKELY_SMALL
 
 inline Vec<float> erf_small(Vec<float> ax) {
   constexpr float kChi = 0x1.20dd76p+0f; // 2/sqrt(pi), hi
