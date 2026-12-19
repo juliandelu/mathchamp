@@ -13,6 +13,7 @@
 #include "../vec_base.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 #define MATHLIB_NEON_VEC_INT(bit, lanes)                                   \
   template <>                                                              \
@@ -118,4 +119,5 @@ inline Vec<int64_t> operator>>(const Vec<int64_t>& a, const Vec<int64_t>& b) {
   return vshlq_s64(a, vnegq_s64(b));
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

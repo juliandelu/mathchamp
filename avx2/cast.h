@@ -18,6 +18,7 @@
 #include "int.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <>
 struct CastImpl<float, double> {
@@ -159,4 +160,5 @@ struct CastImpl<int64_t, uint32_t> {
   }
 };
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

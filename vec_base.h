@@ -15,11 +15,16 @@
 #include <arm_sve.h>
 #endif
 
+#ifndef MATHLIB_ABI
+#error "include mathlib.h, which selects the backend, not this header"
+#endif
+
 #ifndef __at_align__
 #define __at_align__ alignas(64)
 #endif
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <typename T>
 class Vec;
@@ -178,4 +183,5 @@ inline Vec<T>& operator-=(Vec<T>& a, const Vec<T>& b) {
   return a;
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

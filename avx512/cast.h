@@ -17,6 +17,7 @@
 #include "int.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 #define MATHLIB_AVX512_CAST(DST, SRC, EXPR)           \
   template <>                                         \
@@ -53,4 +54,5 @@ MATHLIB_AVX512_CAST(int64_t, uint32_t, static_cast<__m512i>(v))
 
 #undef MATHLIB_AVX512_CAST
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

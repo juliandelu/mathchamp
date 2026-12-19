@@ -15,6 +15,7 @@
 #include "../vec_base.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <>
 class Vec<int32_t> {
@@ -342,4 +343,5 @@ inline Vec<int64_t> operator>>(const Vec<int64_t>& a, const Vec<int64_t>& b) {
   return _mm256_or_si256(_mm256_srlv_epi64(a, shift), sign_ext);
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

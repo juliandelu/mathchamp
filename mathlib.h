@@ -46,6 +46,26 @@
 #error "mathlib supports x86-64 (AVX2, AVX512) and aarch64 (NEON, SVE)"
 #endif
 
+// Every backend defines the same names with a different Vec layout, so each
+// gets its own inline namespace. Two backends can then be linked into one
+// binary (runtime dispatch) without the linker merging their functions.
+#define MATHLIB_ABI_CAT_(a, b) a##b
+#define MATHLIB_ABI_CAT(a, b) MATHLIB_ABI_CAT_(a, b)
+#if defined(CPU_CAPABILITY_AVX512)
+#define MATHLIB_ABI abi_avx512
+#elif defined(CPU_CAPABILITY_AVX2)
+#define MATHLIB_ABI abi_avx2
+#elif defined(CPU_CAPABILITY_SVE)
+#define MATHLIB_ABI MATHLIB_ABI_CAT(abi_sve, __ARM_FEATURE_SVE_BITS)
+#elif defined(__ARM_FEATURE_SVE)
+// NEON built for a CPU with SVE. The compiler may use SVE instructions
+// anywhere in it, and with clang the fused multiply-adds are written with
+// them (see neon/float.h), so it must not be merged with plain NEON.
+#define MATHLIB_ABI abi_neon_sve
+#else
+#define MATHLIB_ABI abi_neon
+#endif
+
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -84,5 +104,8 @@
 // single.h is written without a namespace of its own and every header it
 // needs is already included above, so it is placed in mathlib's here.
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 #include "math/single.h"
+
+} // namespace MATHLIB_ABI
 } // namespace mathlib

@@ -19,6 +19,7 @@
 #include "int.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <>
 inline Vec<int32_t> convert_to_int_of_same_size<float>(const Vec<float>& src) {
@@ -78,4 +79,5 @@ struct VecConvert<float, 1, double, 2> {
   }
 };
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

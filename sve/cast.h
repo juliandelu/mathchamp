@@ -17,6 +17,7 @@
 #include "int.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 #define MATHLIB_SVE_CAST(DST, DST_S, SRC, SRC_S)        \
   template <>                                           \
@@ -45,4 +46,5 @@ inline VecBool<dst_t> cast(VecBool<dst_t> p) {
   return p;
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

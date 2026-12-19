@@ -13,6 +13,7 @@
 #include "../vec_base.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <>
 class Vec<uint32_t> {
@@ -116,4 +117,5 @@ inline Vec<uint32_t> operator>>(
   return vshlq_u32(a, vnegq_s32(vreinterpretq_s32_u32(b)));
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

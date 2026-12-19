@@ -14,6 +14,7 @@
 #include "vec_base.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 // N * Vec<T>::size() lanes held as N Vec<T>. Used for conversions between
 // types of different widths that keep the lane count, e.g. VecN<double, 2>
@@ -76,4 +77,5 @@ inline VecConvertResult<dst_t, dst_n> convert(const VecN<src_t, src_n>& src) {
   return VecConvert<dst_t, dst_n, src_t, src_n>::apply(src);
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

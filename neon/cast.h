@@ -17,6 +17,7 @@
 #include "uint.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 #define MATHLIB_NEON_CAST(dst_t, dst_prefix, src_t, src_prefix) \
   template <>                                                   \
@@ -36,4 +37,5 @@ MATHLIB_NEON_CAST(double, f64, int64_t, s64)
 MATHLIB_NEON_CAST(int64_t, s64, double, f64)
 #undef MATHLIB_NEON_CAST
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

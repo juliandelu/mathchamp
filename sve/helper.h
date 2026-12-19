@@ -18,6 +18,7 @@
 #endif
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 constexpr int kSveBits = __ARM_FEATURE_SVE_BITS;
 
@@ -32,6 +33,7 @@ typedef svfloat32_t sve_reg_float32_t
 typedef svfloat64_t sve_reg_float64_t
     __attribute__((arm_sve_vector_bits(kSveBits)));
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib
 
 // single.h's SVE branches name the all-true predicate this way.

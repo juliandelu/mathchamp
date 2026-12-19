@@ -13,6 +13,7 @@
 #include "../vec_base.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <>
 class Vec<double> {
@@ -195,4 +196,5 @@ clamp(const Vec<double>& a, const Vec<double>& min, const Vec<double>& max) {
   return _mm256_min_pd(max, _mm256_max_pd(min, a));
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

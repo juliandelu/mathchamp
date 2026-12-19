@@ -14,6 +14,7 @@
 #include "helper.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 // T, sv suffix (s32/u32/s64), lanes. Comparisons take their signedness from
 // the suffix.
@@ -121,4 +122,5 @@ inline Vec<int64_t> operator>>(const Vec<int64_t>& a, const Vec<int64_t>& b) {
   return svasr_s64_x(ptrue, a, svreinterpret_u64_s64(b));
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

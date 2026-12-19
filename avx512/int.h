@@ -15,6 +15,7 @@
 #include "../vec_base.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 #define MATHLIB_AVX512_INT_VEC(T, LANES, SET1)                      \
   template <>                                                       \
@@ -144,4 +145,5 @@ MATHLIB_AVX512_INT_OPS(uint32_t, 32, epu, srlv)
 MATHLIB_AVX512_INT_OPS(int64_t, 64, epi, srav)
 #undef MATHLIB_AVX512_INT_OPS
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib

@@ -12,6 +12,7 @@
 #include "helper.h"
 
 namespace mathlib {
+inline namespace MATHLIB_ABI {
 
 template <>
 class Vec<double> {
@@ -168,4 +169,5 @@ clamp(const Vec<double>& a, const Vec<double>& min, const Vec<double>& max) {
   return svmin_f64_x(ptrue, max, svmax_f64_x(ptrue, min, a));
 }
 
+} // namespace MATHLIB_ABI
 } // namespace mathlib
