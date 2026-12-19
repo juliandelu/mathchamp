@@ -13,6 +13,9 @@
 #include <arm_neon_sve_bridge.h>
 #include <arm_sve.h>
 #endif
+#if defined(__ARM_FEATURE_SVE)
+#include "../sve/runtime.h"
+#endif
 
 #include "../vec_base.h"
 

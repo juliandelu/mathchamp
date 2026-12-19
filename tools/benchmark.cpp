@@ -151,6 +151,7 @@ void usage() {
 } // namespace
 
 int main(int argc, char** argv) {
+  mathlib::tools::require_backend();
   size_t elements = 1048576;
   int samples = 9;
   int unroll = 2;

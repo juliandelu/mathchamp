@@ -10,6 +10,8 @@
 
 #include <arm_sve.h>
 
+#include "runtime.h"
+
 // Written for any SVE vector length. A Vec has to be a sized class member,
 // which SVE's sizeless types are not, so the length is fixed at compile time
 // with -msve-vector-bits=<N> (128, 256, 512, 1024 or 2048).

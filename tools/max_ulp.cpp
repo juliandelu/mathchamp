@@ -684,6 +684,7 @@ void usage() {
 } // namespace
 
 int main(int argc, char** argv) {
+  mathlib::tools::require_backend();
   uint64_t binary_cases = uint64_t{1} << 40;
   int threads = std::max(1u, std::thread::hardware_concurrency());
   std::vector<std::string> names;

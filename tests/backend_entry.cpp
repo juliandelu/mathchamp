@@ -15,8 +15,12 @@
 
 #include "../mathlib.h"
 
-// n must be a multiple of the lane count.
+// n must be a multiple of the lane count. Does nothing on a CPU that cannot
+// run this backend.
 void ENTRY(const float* a, float* out, size_t n) {
+  if (!mathlib::backend_usable()) {
+    return;
+  }
   const size_t lanes = mathlib::Vec<float>::size();
   for (size_t i = 0; i + lanes <= n; i += lanes) {
     const auto v = mathlib::Vec<float>::loadu(a + i);

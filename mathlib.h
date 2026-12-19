@@ -107,5 +107,37 @@ namespace mathlib {
 inline namespace MATHLIB_ABI {
 #include "math/single.h"
 
+// True if this CPU, as the process is running on it now, can execute the
+// backend this translation unit was compiled for. Nothing else in mathlib
+// checks: call it once before the first kernel, and do not use Vec if it
+// returns false. It is inside the backend's namespace like everything else,
+// so with several backends linked in each answers for its own.
+//
+// It covers the instruction sets mathlib selects a backend by. Other -m
+// flags (an AVX2 build with -mavx512vl, say) let the compiler use more than
+// that, and are not checked: build each backend with one set of flags.
+//
+// For SVE this is also the only thing that notices a vector length other
+// than -msve-vector-bits. Vec's size, the lane count and every loop stride
+// are the compiled length, while loads and stores move the length the CPU is
+// running at, so a mismatch reads and writes out of bounds.
+inline bool backend_usable() {
+#if defined(CPU_CAPABILITY_AVX512)
+  return __builtin_cpu_supports("avx512f") &&
+      __builtin_cpu_supports("avx512bw") &&
+      __builtin_cpu_supports("avx512vl") &&
+      __builtin_cpu_supports("avx512dq") && __builtin_cpu_supports("fma");
+#elif defined(CPU_CAPABILITY_AVX2)
+  return __builtin_cpu_supports("avx2") && __builtin_cpu_supports("fma");
+#elif defined(CPU_CAPABILITY_SVE)
+  return sve_runtime_bits() == kSveBits;
+#elif defined(__ARM_FEATURE_SVE)
+  // NEON built for a CPU with SVE: any vector length will do.
+  return sve_runtime_bits() != 0;
+#else
+  return true;
+#endif
+}
+
 } // namespace MATHLIB_ABI
 } // namespace mathlib

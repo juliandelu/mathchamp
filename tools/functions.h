@@ -189,4 +189,26 @@ inline const char* backend_name() {
 #endif
 }
 
+// Exits with status 3 unless this CPU can run the backend the tool was built
+// for. Call it first in main(): on SVE a vector length other than the build's
+// makes every load and store below miss its buffer.
+inline void require_backend() {
+  if (!backend_usable()) {
+#if defined(CPU_CAPABILITY_SVE)
+    std::fprintf(
+        stderr,
+        "built for %d-bit SVE but the CPU is running at %d bits (0: no SVE)\n",
+        kSveBits,
+        sve_runtime_bits());
+#elif defined(CPU_CAPABILITY_NEON)
+    std::fprintf(
+        stderr, "built for a CPU with SVE but this CPU has none\n");
+#else
+    std::fprintf(
+        stderr, "this CPU cannot run the %s backend\n", backend_name());
+#endif
+    std::exit(3);
+  }
+}
+
 } // namespace mathlib::tools
