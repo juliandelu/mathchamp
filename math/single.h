@@ -230,8 +230,15 @@ inline Vec<float> Vec<float>::round() const {
 }
 
 // Max ULP: 1.55
+//
+// inline on this and on the exp, log1p, sin, cos and tan templates is for
+// GCC: at -O2 it only considers a function that is not declared inline for
+// inlining when the body is tiny, so without the keyword every vector pays a
+// call. log10impl and log2impl are left as they were: inlined, their loops
+// run 1.8 times slower with GCC 14 on an AVX512 Emerald Rapids, although
+// faster elsewhere.
 template <bool CheckInput, bool HandleSubNormals>
-Vec<float> logimpl(Vec<float> x) {
+inline Vec<float> logimpl(Vec<float> x) {
   const Vi kBias(0x3F2FE200);
   Vi kOff = kBias;
   const Vf ln2(0x1.62E43p-1f);
@@ -285,7 +292,7 @@ inline Vec<float> Vec<float>::log() const {
 
 // Max ULP: 1.02
 template <bool CheckInput>
-Vec<float> expimpl(Vec<float> xin) {
+inline Vec<float> expimpl(Vec<float> xin) {
   // Saturation points: above max_input every result overflows to +Inf, below
   // min_input every result rounds to +0. They also bound |n| so that
   // n * ln2_hi stays exact. clamp() propagates NaN on every CPU capability,
@@ -615,7 +622,7 @@ inline Vec<float> Vec<float>::log2() const {
 
 // Max ULP: 1.34
 template <bool CheckInput>
-Vec<float> log1pimpl(Vec<float> x) {
+inline Vec<float> log1pimpl(Vec<float> x) {
   // 1 + x = 2^k * (1 + r), biased by 0.75 so that r lands in [-0.25, 0.5].
   // k is picked from 1 + x but the scaling is applied to x itself, so r is
   // built out of x's own bits and the low bits of a small x are never lost to
@@ -982,9 +989,23 @@ inline float sin_large_scalar(float x) {
 }
 // ---------------------------------------------------------------------------
 
+// The scalar fallback, for the lanes that need it. noinline, here and on the
+// cos and tan counterparts, for GCC: left to itself it inlines the scalar
+// code into the caller's loop along with the kernel, and the path every
+// vector takes then loses much of what inlining the kernel gained. The cost
+// is on the path that takes the call: a vector of huge arguments takes GCC up
+// to a tenth longer on x86 than with the fallback inlined.
+[[gnu::noinline]] inline Vec<float> sin_large(Vec<float> y, Vec<float> x) {
+  // Phrased as <= so that Inf and NaN take the scalar path too, which returns
+  // NaN for both.
+  return y.blends(x, sin_large_scalar, [](float v) {
+    return !(std::fabs(v) <= 0x1p20f);
+  });
+}
+
 // Max ULP: 1.89
 template <bool CheckRange>
-Vec<float> sinimpl(Vec<float> x) {
+inline Vec<float> sinimpl(Vec<float> x) {
   // pi as an unevaluated sum of three floats. n * kPi1 is exact for every n
   // the reduction produces -- both are multiples of ulp(kPi1) and their
   // difference is below 2 -- so only the kPi2 and kPi3 steps round. A fourth
@@ -1057,11 +1078,8 @@ Vec<float> sinimpl(Vec<float> x) {
     // |x| > 2^20 needs a Payne-Hanek reduction: three pi terms stop carrying
     // enough of pi once n gets large, and x*invPi leaves the binade the shift
     // above relies on. Rare enough to be worth a branch, so the vector path
-    // pays only the compare. Phrased as < so that Inf and NaN take the scalar
-    // path too, which returns NaN for both.
-    return y.blends(x, sin_large_scalar, [](float v) {
-      return !(std::fabs(v) <= 0x1p20f);
-    });
+    // pays only the compare.
+    return sin_large(y, x);
   }
 }
 
@@ -1111,9 +1129,16 @@ inline float cos_large_scalar(float x) {
       std::fma(ysq_cos_k, Q, std::fma(-y_sin_k, P, cos_k)));
 }
 
+// noinline: see sin_large.
+[[gnu::noinline]] inline Vec<float> cos_large(Vec<float> y, Vec<float> x) {
+  return y.blends(x, cos_large_scalar, [](float v) {
+    return !(std::fabs(v) <= 0x1p20f);
+  });
+}
+
 // Max ULP: 1.98
 template <bool CheckRange>
-Vec<float> cosimpl(Vec<float> x) {
+inline Vec<float> cosimpl(Vec<float> x) {
   // Same three-float pi as sinimpl: n * kPi1 is exact for every n this
   // reduction produces, so only the kPi2 and kPi3 steps round. A fourth term
   // changes the max ULP by exactly zero -- what limits r is those roundings,
@@ -1188,11 +1213,8 @@ Vec<float> cosimpl(Vec<float> x) {
   } else {
     // |x| > 2^20 needs a Payne-Hanek reduction: three pi terms stop carrying
     // enough of pi once n gets large. Rare enough to be worth a branch, so
-    // the vector path pays only the compare. Phrased as <= so that Inf and
-    // NaN take the scalar path too, which returns NaN for both.
-    return y.blends(x, cos_large_scalar, [](float v) {
-      return !(std::fabs(v) <= 0x1p20f);
-    });
+    // the vector path pays only the compare.
+    return cos_large(y, x);
   }
 }
 
@@ -1248,9 +1270,16 @@ inline float tan_large_scalar(float x) {
   return static_cast<float>(s / c);
 }
 
+// noinline: see sin_large.
+[[gnu::noinline]] inline Vec<float> tan_large(Vec<float> y, Vec<float> x) {
+  return y.blends(x, tan_large_scalar, [](float v) {
+    return !(std::fabs(v) <= 0x1p16f);
+  });
+}
+
 // Max ULP: 1.96
 template <bool CheckRange>
-Vec<float> tanimpl(Vec<float> x) {
+inline Vec<float> tanimpl(Vec<float> x) {
   // -pi/2 as an unevaluated sum of three floats, negated so that every
   // reduction step below is an fmadd. A fourth term changes the max ULP by
   // exactly zero, here as in sinimpl: what limits the reduced argument is the
@@ -1357,11 +1386,7 @@ Vec<float> tanimpl(Vec<float> x) {
   if (!CheckRange || inRange) [[likely]] {
     return res;
   } else {
-    // Phrased as <= so that Inf and NaN take the scalar path too, which
-    // returns NaN for both.
-    return res.blends(x, tan_large_scalar, [](float v) {
-      return !(std::fabs(v) <= 0x1p16f);
-    });
+    return tan_large(res, x);
   }
 }
 
