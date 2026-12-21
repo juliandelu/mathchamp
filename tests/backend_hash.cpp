@@ -86,10 +86,8 @@ float input(uint64_t i, uint64_t salt) {
   }
 }
 
-} // namespace
-
-int main(int argc, char** argv) {
-  mathlib::tools::require_backend();
+// Not in main(): see run() in lane_independence.cpp.
+[[gnu::noinline]] int run(int argc, char** argv) {
   const char* dump = nullptr;
   int log2n = 20;
   for (int i = 1; i < argc; ++i) {
@@ -136,4 +134,11 @@ int main(int argc, char** argv) {
     }
   }
   return 0;
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+  mathlib::tools::require_backend();
+  return run(argc, argv);
 }

@@ -54,6 +54,12 @@ case $(uname -m) in
           try "$cxx sve$b" "qemu-aarch64 -cpu max,sve-default-vector-length=$((b / 8))" 0 \
             $cxx $sve -msve-vector-bits=$b -DMATHLIB_SVE
         done
+        # NEON built for one SVE length: the compiler assumes it wherever
+        # it uses SVE, so the build must refuse at any other.
+        try "$cxx neon built with +sve at 256 bits" "qemu-aarch64 -cpu max,sve-default-vector-length=32" 0 \
+          $cxx $sve -msve-vector-bits=256
+        try "$cxx neon built with +sve at 256 bits, on a CPU running at 128" \
+          "qemu-aarch64 -cpu max,sve-default-vector-length=16" 3 $cxx $sve -msve-vector-bits=256
       else
         try "$cxx neon built with +sve" "" 0or3 $cxx $sve
         for b in 128 256 512; do

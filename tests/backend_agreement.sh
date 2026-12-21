@@ -34,11 +34,16 @@ build_run() { # name, emulator ("" for native), compiler and flags...
     ref=$name; refemu=$emu
     echo "== $name: reference, $(wc -l <"$out/$name.txt" | tr -d " ") kernels x 2^$n inputs"; return
   fi
-  bad=$(diff "$out/$ref.txt" "$out/$name.txt" | awk '/^>/ { print $2 }')
-  if [ -z "$bad" ]; then
+  if cmp -s "$out/$ref.txt" "$out/$name.txt"; then
     echo "== $name: agrees with $ref"; return
   fi
   status=1
+  # Any difference fails, a missing or extra line included: the list below
+  # only names the kernels both outputs have with different hashes.
+  if [ "$(wc -l <"$out/$ref.txt")" -ne "$(wc -l <"$out/$name.txt")" ]; then
+    echo "== $name: FAILED, printed $(wc -l <"$out/$name.txt" | tr -d " ") kernels where $ref printed $(wc -l <"$out/$ref.txt" | tr -d " ")"
+  fi
+  bad=$(diff "$out/$ref.txt" "$out/$name.txt" | awk '/^>/ { print $2 }')
   echo "== $name: DIFFERS from $ref in:" $bad
   for f in $bad; do
     $refemu "$out/$ref" --dump "$f" "$n" >"$out/a.txt"

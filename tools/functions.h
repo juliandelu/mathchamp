@@ -17,7 +17,13 @@
 
 #include "../mathlib.h"
 
-namespace mathlib::tools {
+// In the backend's namespace like the kernels: all_functions() and
+// require_backend() differ from one backend to the next, so two backends
+// linked into one binary must not share them. mathlib::tools:: still names
+// them.
+namespace mathlib {
+inline namespace MATHLIB_ABI {
+namespace tools {
 
 // X(name, arity) for every Vec<float> kernel in math/single.h.
 #define MATHLIB_TOOL_FUNCTIONS(X) \
@@ -200,6 +206,12 @@ inline void require_backend() {
         "built for %d-bit SVE but the CPU is running at %d bits (0: no SVE)\n",
         kSveBits,
         sve_runtime_bits());
+#elif defined(__ARM_FEATURE_SVE_BITS) && __ARM_FEATURE_SVE_BITS != 0
+    std::fprintf(
+        stderr,
+        "built for %d-bit SVE but the CPU is running at %d bits (0: no SVE)\n",
+        __ARM_FEATURE_SVE_BITS,
+        sve_runtime_bits());
 #elif defined(CPU_CAPABILITY_NEON)
     std::fprintf(
         stderr, "built for a CPU with SVE but this CPU has none\n");
@@ -211,4 +223,6 @@ inline void require_backend() {
   }
 }
 
-} // namespace mathlib::tools
+} // namespace tools
+} // namespace MATHLIB_ABI
+} // namespace mathlib

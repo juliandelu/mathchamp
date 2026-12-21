@@ -13,17 +13,32 @@
 
 #include <cstddef>
 
-#include "../mathlib.h"
+#include "../tools/functions.h"
 
-// n must be a multiple of the lane count. Does nothing on a CPU that cannot
-// run this backend.
-void ENTRY(const float* a, float* out, size_t n) {
+namespace {
+
+// Every kernel over a, b into out, 37 * n results. Kept out of ENTRY: see
+// there.
+[[gnu::noinline]] void run(
+    const float* a, const float* b, float* out, size_t n) {
+  for (const mathlib::tools::Function& f : mathlib::tools::all_functions()) {
+    f.eval(a, b, out, n);
+    out += n;
+  }
+}
+
+} // namespace
+
+// Returns false, and touches nothing, on a CPU that cannot run this backend.
+//
+// The check and the kernels are in separate functions on purpose. With both
+// in one, the compiler sets up that function's frame for the vector code
+// before the check runs: for SVE with an ADDVL, an illegal instruction on a
+// CPU without SVE, so the function died where it was meant to return.
+bool ENTRY(const float* a, const float* b, float* out, size_t n) {
   if (!mathlib::backend_usable()) {
-    return;
+    return false;
   }
-  const size_t lanes = mathlib::Vec<float>::size();
-  for (size_t i = 0; i + lanes <= n; i += lanes) {
-    const auto v = mathlib::Vec<float>::loadu(a + i);
-    (v.expm1() + v.lgamma() + v.igamma(v)).store(out + i);
-  }
+  run(a, b, out, n);
+  return true;
 }

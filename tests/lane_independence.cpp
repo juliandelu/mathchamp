@@ -156,10 +156,11 @@ int check_tails(const Function& f) {
   return failures;
 }
 
-} // namespace
-
-int main() {
-  mathlib::tools::require_backend();
+// Not in main(): the checks are inlined into their caller, and a function
+// with vector code in it may execute the extension before its first
+// statement, which for main() is before the backend check (see
+// backend_usable()).
+[[gnu::noinline]] int run() {
   int lane_failures = 0, tail_failures = 0;
   for (const Function& f : mathlib::tools::all_functions()) {
     const int lf = check_lanes(f);
@@ -174,4 +175,11 @@ int main() {
       "backend %s, %d lanes: %d lane-independence violations, %d tail violations\n",
       mathlib::tools::backend_name(), Vec<float>::size(), lane_failures, tail_failures);
   return lane_failures || tail_failures ? 1 : 0;
+}
+
+} // namespace
+
+int main() {
+  mathlib::tools::require_backend();
+  return run();
 }
