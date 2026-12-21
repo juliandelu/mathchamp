@@ -20,18 +20,27 @@
 // The kernels route NaN and infinity through blends and through scalar
 // compares, and the coefficients are tuned to one evaluation order. Under
 // -ffast-math the compiler may assume neither value exists and may reorder:
-// with -ffinite-math-only log(3.0f) comes back as -inf. Each flag rejected
-// here was measured to change results. Clang defines no macro for
-// -fno-signed-zeros, -fassociative-math or -funsafe-math-optimizations given
-// on their own, so there this catches only -ffast-math, -Ofast and
-// -ffinite-math-only. GCC defines one for each of them that takes effect, so
-// there all are caught.
+// with -ffinite-math-only clang on aarch64 compiles log() to nothing, and
+// the caller's output is left unwritten. Each flag rejected here was
+// measured to change results.
+//
+// This catches what the compiler defines a macro for, which is not
+// everything:
+//   GCC    everything measured to change results.
+//   clang  -ffast-math, -Ofast and -ffinite-math-only; on aarch64 also
+//          -funsafe-math-optimizations, -ffast-math -fno-finite-math-only
+//          and -ffp-model=fast, through __ARM_FP_FAST.
+// Clang defines nothing for -fno-honor-nans, -fno-honor-infinities,
+// -fno-signed-zeros, -fassociative-math or -ffp-contract=fast given on their
+// own, nor on x86-64 for -funsafe-math-optimizations, and all of those
+// change results too: they cannot be refused here.
 #if defined(__FAST_MATH__) || \
     (defined(__FINITE_MATH_ONLY__) && __FINITE_MATH_ONLY__) || \
-    defined(__ASSOCIATIVE_MATH__) || defined(__NO_SIGNED_ZEROS__)
+    defined(__ASSOCIATIVE_MATH__) || defined(__NO_SIGNED_ZEROS__) || \
+    defined(__ARM_FP_FAST)
 #error "mathlib needs IEEE semantics: build without -ffast-math, -Ofast, \
 -ffinite-math-only, -funsafe-math-optimizations, -fassociative-math, \
--fno-signed-zeros"
+-fno-signed-zeros, -ffp-model=fast"
 #endif
 
 #if defined(__x86_64__) || defined(_M_X64)

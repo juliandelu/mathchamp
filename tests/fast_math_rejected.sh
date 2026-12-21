@@ -16,12 +16,29 @@ try() {
   echo '#include "'"$here"'/../mathlib.h"' |
     $cxx -std=c++20 -O2 $isa "$@" -x c++ -fsyntax-only - 2>&1
 }
-flags="-ffast-math -Ofast -ffinite-math-only"
-# GCC also defines a macro for these two; clang defines none, so mathlib.h
-# cannot see them there.
-echo | $cxx -dM -E -x c++ - | grep -q __clang__ ||
-  flags="$flags -fno-signed-zeros -funsafe-math-optimizations"
-for f in $flags; do
+# One flag set per line.
+flags="-ffast-math
+-Ofast
+-ffinite-math-only"
+if echo | $cxx -dM -E -x c++ - | grep -q __clang__; then
+  # Clang defines a macro for these only on aarch64 (__ARM_FP_FAST), so only
+  # there can mathlib.h see them. -ffp-model=fast is the same as -ffast-math
+  # up to clang 19 and has been weaker since.
+  case $($cxx -dumpmachine) in
+    aarch64* | arm64*) flags="$flags
+-funsafe-math-optimizations
+-ffast-math -fno-finite-math-only
+-ffp-model=fast" ;;
+  esac
+else
+  # GCC defines a macro for each of these wherever it takes effect.
+  flags="$flags
+-fno-signed-zeros
+-funsafe-math-optimizations
+-ffast-math -fno-finite-math-only
+-fassociative-math -fno-signed-zeros -fno-trapping-math"
+fi
+while read -r f; do
   # Only the fast-math refusal counts: mathlib.h has other #errors, and any
   # of them stops the compile too.
   if out=$(try $f); then
@@ -32,7 +49,9 @@ for f in $flags; do
     echo "FAIL: $f stopped the compile for another reason:"
     echo "$out" | head -5; status=1
   fi
-done
+done <<EOF
+$flags
+EOF
 if out=$(try); then
   echo "ok: default flags compile"
 else
