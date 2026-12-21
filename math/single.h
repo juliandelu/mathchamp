@@ -989,13 +989,22 @@ inline float sin_large_scalar(float x) {
 }
 // ---------------------------------------------------------------------------
 
+// [[gnu::noinline]] for the compilers that know it. MSVC does not, and warns
+// about every attribute it does not know (C5030), which this header otherwise
+// gives it no reason to.
+#if defined(__GNUC__) || defined(__clang__)
+#define AT_VEC_NOINLINE [[gnu::noinline]]
+#else
+#define AT_VEC_NOINLINE
+#endif
+
 // The scalar fallback, for the lanes that need it. noinline, here and on the
 // cos and tan counterparts, for GCC: left to itself it inlines the scalar
 // code into the caller's loop along with the kernel, and the path every
 // vector takes then loses much of what inlining the kernel gained. The cost
 // is on the path that takes the call: a vector of huge arguments takes GCC up
 // to a tenth longer on x86 than with the fallback inlined.
-[[gnu::noinline]] inline Vec<float> sin_large(Vec<float> y, Vec<float> x) {
+AT_VEC_NOINLINE inline Vec<float> sin_large(Vec<float> y, Vec<float> x) {
   // Phrased as <= so that Inf and NaN take the scalar path too, which returns
   // NaN for both.
   return y.blends(x, sin_large_scalar, [](float v) {
@@ -1130,7 +1139,7 @@ inline float cos_large_scalar(float x) {
 }
 
 // noinline: see sin_large.
-[[gnu::noinline]] inline Vec<float> cos_large(Vec<float> y, Vec<float> x) {
+AT_VEC_NOINLINE inline Vec<float> cos_large(Vec<float> y, Vec<float> x) {
   return y.blends(x, cos_large_scalar, [](float v) {
     return !(std::fabs(v) <= 0x1p20f);
   });
@@ -1271,11 +1280,12 @@ inline float tan_large_scalar(float x) {
 }
 
 // noinline: see sin_large.
-[[gnu::noinline]] inline Vec<float> tan_large(Vec<float> y, Vec<float> x) {
+AT_VEC_NOINLINE inline Vec<float> tan_large(Vec<float> y, Vec<float> x) {
   return y.blends(x, tan_large_scalar, [](float v) {
     return !(std::fabs(v) <= 0x1p16f);
   });
 }
+#undef AT_VEC_NOINLINE
 
 // Max ULP: 1.96
 template <bool CheckRange>
