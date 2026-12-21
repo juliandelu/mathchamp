@@ -1593,7 +1593,8 @@ inline Vec<float> Vec<float>::atan2(const Vec<float>& b) const {
 // hint to mean that everything after the return is cold, and stops inlining
 // and laying out the general path for speed. That is the path every vector
 // with one lane outside the small range takes, which for inputs spread over a
-// few units is nearly all of them. So only GCC gets the hint.
+// few units is nearly all of them. So clang does not get the hint. Every
+// other compiler keeps it, as before: only GCC and clang were measured.
 #if defined(__clang__)
 #define AT_VEC_LIKELY_SMALL
 #else
